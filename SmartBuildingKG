@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBuildingKG V25: Модуль Геопространственного Аудита</title>
+    
+    <!-- Подключение Leaflet CSS (Картографическая библиотека) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <!-- Подключение Inter Font (Профессиональный шрифт) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- СТРОГИЙ НАУЧНЫЙ ДИЗАЙН V25 --- */
+        
+        /* Глобальные и основные стили (Темный, высококонтрастный фон) */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #182029; /* Глубокий Чароальный Navy */
+            color: #E0E6EB; /* Светлый текст */
+        }
+        
+        /* Хедер (Авторитетный брендинг) */
+        header { 
+            background-color: #2C3E50; /* Темный Сланец */
+            color: #E0E6EB; 
+            padding: 20px 30px; 
+            border-bottom: 5px solid #00BFFF; /* Яркий Циановый Акцент */
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+        header h1 { 
+            font-size: 1.8rem; 
+            margin: 0; 
+            font-weight: 700; 
+            display: flex; 
+            align-items: center; 
+            color: #00BFFF; /* Циановый заголовок */
+        }
+        header p { margin: 5px 0 0 0; font-weight: 300; opacity: 0.7; font-size: 0.9rem;}
+
+        /* Карта */
+        #map { 
+            height: 65vh; 
+            width: 100%; 
+            border: 1px solid #00BFFF; /* Рамка акцентного цвета */
+            cursor: default;
+        }
+        
+        /* Панель управления (Консоль) */
+        #controls { 
+            padding: 30px; 
+            background: #1F2A38; /* Слегка светлее фона для контраста */
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.3); 
+        }
+
+        /* Заголовки разделов */
+        h2 { 
+            color: #00BFFF; 
+            border-bottom: 2px solid #37475A; 
+            padding-bottom: 10px; 
+            margin-top: 0; 
+            font-weight: 600;
+        }
+        
+        /* Группа управления */
+        .control-group { 
+            margin-bottom: 20px; 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+            flex-wrap: wrap; 
+            padding: 15px;
+            border: 1px solid #37475A;
+            border-radius: 6px;
+            background-color: #2C3E50;
+        }
+        
+        /* Кнопки */
+        button { 
+            background-color: #00BFFF; /* Циановый */
+            color: #182029; /* Темный текст на яркой кнопке */
+            border: none; 
+            padding: 10px 20px; 
+            font-size: 15px; 
+            cursor: pointer; 
+            border-radius: 6px; 
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            font-weight: 700;
+        }
+        button:hover { background-color: #0099CC; transform: translateY(-1px); }
+        #clear-button { 
+            background-color: #FF5733; /* Ярко-красный для деструктивных действий */
+            color: white; 
+        } 
+        #clear-button:hover { background-color: #CC4428; }
+        
+        /* Поля ввода/выбора */
+        .search-group input, select { 
+            padding: 10px; 
+            border-radius: 6px; 
+            border: 1px solid #37475A; 
+            background-color: #1F2A38; 
+            color: #E0E6EB;
+            flex-grow: 1; 
+            min-width: 200px; 
+            font-size: 15px;
+        }
+        .search-group button { 
+            background-color: #4CAF50; /* Зеленый для поиска/запуска */
+            color: #182029;
+        } 
+        .search-group button:hover { background-color: #43A047; }
+        
+        /* Блок результатов (Отчет) */
+        #results { margin-top: 25px; }
+        .result-card { 
+            border: 2px solid #00BFFF; 
+            padding: 20px; 
+            margin-bottom: 25px; 
+            border-radius: 10px; 
+            background-color: #1F2A38;
+            box-shadow: 0 0 15px rgba(0, 191, 255, 0.2);
+        }
+        .result-card h4 { color: #00BFFF; margin-top: 0; border-bottom: 1px solid #37475A; padding-bottom: 10px; }
+
+        /* Оценка и Вердикт */
+        .score-box { 
+            font-size: 2.5em; 
+            font-weight: 700; 
+            display: inline-block; 
+            padding: 10px 15px; 
+            border-radius: 8px; 
+            color: #182029; /* Темный текст на цветном фоне */
+            min-width: 100px;
+            text-align: center;
+            margin-right: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+            vertical-align: middle;
+        }
+        .report-section { 
+            border: 1px solid #37475A; 
+            padding: 15px; 
+            margin-top: 15px; 
+            border-radius: 6px; 
+            background-color: #2C3E50;
+        }
+        .report-section h4 { color: #4CAF50; margin: 0 0 10px 0; border-bottom: 1px solid #37475A; padding-bottom: 5px; font-size: 1.1em; }
+        .report-factors li { margin-bottom: 5px; color: #B3C1CC; font-size: 0.9em; }
+
+        /* Итоговый Вердикт */
+        .verdict {
+            padding: 18px;
+            font-size: 1.3em;
+            font-weight: bold;
+            text-align: center;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            border: 1px solid currentColor; /* Рамка того же цвета, что и фон */
+        }
+        
+        /* Стиль для блока с геоданными */
+        .geo-data-grid {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #182029; /* Самый темный фон */
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0, 191, 255, 0.1);
+        }
+        .geo-item {
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #2C3E50; /* Темный сланец */
+            margin-bottom: 10px;
+        }
+        .geo-item p { margin: 0; font-size: 0.85em; }
+        .geo-item strong { color: #00BFFF; font-size: 1.1em; }
+
+
+        /* Стиль для курсора в режиме рисования */
+        .drawing-cursor {
+            cursor: crosshair !important;
+        }
+
+        /* Секция методологии */
+        #data-methodology {
+            padding: 20px 30px;
+            background-color: #2C3E50;
+            border-top: 3px solid #00BFFF;
+            color: #B3C1CC;
+            font-size: 0.9em;
+        }
+        #data-methodology strong { color: #00BFFF; }
+
+        /* Медиа-запросы для адаптивности */
+        @media (max-width: 768px) {
+            #controls { padding: 15px; }
+            .control-group { flex-direction: column; align-items: stretch; gap: 10px; }
+            .search-group input { min-width: auto; }
+            button { width: 100%; }
+            #map { height: 50vh; }
+            .geo-data-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>
+            <span style="font-size: 2.5rem; margin-right: 15px;">🔬</span>
+            SmartBuildingKG V25: Модуль Геопространственного Аудита
+        </h1>
+        <p>Верифицированный комплексный анализ по системе $R$-факторов. Сертифицированное прогнозирование рисков для КР. **Расширенный модуль Copernicus/WorldPop**</p>
+    </header>
+
+    <!-- Контейнер для карты -->
+    <div id="map"></div>
+
+    <!-- Панель управления и вывода результатов -->
+    <div id="controls">
+        <h2>Геоаналитическая Консоль и Регламент Оценки $\tau(\phi)$</h2>
+        
+        <!-- Группа поиска по улицам -->
+        <div class="control-group search-group">
+            <label for="street_search" style="font-weight: 600; color: #00BFFF;">🔎 Верификация Координаты $\zeta$:</label>
+            <input type="text" id="street_search" placeholder="Введите адрес для мгновенного аудита: Чуй, Манаса, Иссык-Куль..." >
+            <button onclick="handleStreetSearch()">
+                Инициировать $\text{A}(\zeta)$
+            </button>
+            <div id="search_feedback" style="margin-top: 5px; color: #4CAF50; width: 100%; font-weight: 600;">Введите адрес для поиска или активируйте Зональный Анализ.</div>
+        </div>
+
+        <!-- Выбор типа объекта (с использованием математической нотации) -->
+        <div class="control-group">
+            <label for="building_type" style="margin-right: 15px; font-weight: 600; color: #E0E6EB;">🏗️ Категория Проекта:</label>
+            <select id="building_type">
+                <option value="residential_block">Жилой комплекс (Базовый Коэффициент $R_1$)</option>
+                <option value="hospital">Медицинский центр (Критический Коэффициент $R_4$)</option>
+                <option value="school">Образовательное учреждение (Социальный Коэффициент $R_3$)</option>
+                <option value="industrial">Промышленный объект (Экологический Коэффициент $R_2$)</option>
+                <option value="wind_farm">Ветряная электростанция (Энергетический Коэффициент $R_5$)</option>
+            </select>
+        </div>
+        
+        <!-- Кнопки управления картой -->
+        <div class="control-group" style="background-color: #1F2A38;">
+            <button onclick="activatePolygonMode()" style="background-color: #00BFFF;">
+                <span style="font-size: 1.2em; margin-right: 5px;">&#x29C4;</span> **Активировать Модуль Зонального Анализа** (Клик-Клик-Double Click)
+            </button>
+            <button id="clear-button" onclick="clearAllMarkers()">
+                <span style="font-size: 1.2em; margin-right: 5px;">&#x2716;</span> Сброс и Очистка Слоя Аудита
+            </button>
+        </div>
+
+        <div id="results">
+            <!-- Отчеты будут добавляться сюда динамически -->
+        </div>
+    </div>
+
+    <!-- Раздел о методологии и данных -->
+    <div id="data-methodology">
+        <h4>$R$-Метрика: Методология и Аттестация Данных</h4>
+        <p>
+            Платформа SmartBuildingKG использует <strong>четыре ключевых вектора оценки</strong>, каждый из которых имеет весовой коэффициент: 
+            <strong>Безопасность (40%)</strong>, Устойчивость (25%), Здоровье и Климат (20%), Эффективность (15%). 
+            **Расширенный модуль** интегрирует симулированные данные **Copernicus/WorldPop/WRI** для детализации климата, почвы и экологии. Все отчеты следуют **Строгому Регламенту Оценки Рисков**.
+        </p>
+    </div>
+
+    <!-- 3. Подключение Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    
+    <!-- 4. Встроенный JavaScript для логики -->
+    <script>
+        // Инициализация карты, центрирование на Бишкеке
+        var map = L.map('map').setView([42.8744, 74.5980], 12); 
+        
+        // Добавление базового слоя OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors | SmartBuildingKG V25',
+            maxZoom: 18
+        }).addTo(map);
+
+        var markers = L.layerGroup().addTo(map); 
+        var polygonMarkers = L.layerGroup().addTo(map); 
+        var drawnPolygons = L.layerGroup().addTo(map); 
+        
+        var markerCount = 0;
+        
+        var isDrawingPolygon = false;
+        var polygonPoints = []; 
+        var currentPolyline = null;
+        
+        // --- V25: БАЗА КООРДИНАТ ---
+        const STREET_COORDINATES = {
+            "чуй": { lat: 42.875, lng: 74.60, name: "Проспект Чуй (Центр Бишкека)" },
+            "манаса": { lat: 42.878, lng: 74.575, name: "Проспект Манаса" },
+            "ош": { lat: 40.510, lng: 72.800, name: "Центр Оша" },
+            "каракол": { lat: 42.483, lng: 78.393, name: "Центр Каракола (Озеро)" },
+            "иссык-куль": { lat: 42.36, lng: 77.30, name: "Озеро Иссык-Куль (Вода/Критика)" },
+            "пик победы": { lat: 42.03, lng: 80.12, name: "Пик Победы (Горы/Критика)" }
+        };
+
+        // --- Вспомогательная функция для градиента цвета оценки ---
+        function getColorForScore(score) {
+            if (score >= 90) return '#4CAF50'; // Оптимально (Зеленый)
+            if (score >= 75) return '#FFC107'; // Приемлемый вариант (Желтый)
+            if (score >= 50) return '#FF9800'; // Нерациональный проект (Оранжевый)
+            return '#F44336'; // Запрещено (Красный)
+        }
+        
+        // --- НОВАЯ ФУНКЦИЯ: Модуль Симуляции Географического Профиля (Copernicus/WRI/WorldPop) ---
+        function getEnvironmentalProfile(lat, lng) {
+            // A. Горные/Водные Зоны (Низкая плотность, Чистый воздух)
+            if (lng > 75.5 || lat < 41.5 || (lat > 42.0 && lat < 43.0 && lng > 76.5 && lng < 78.5)) {
+                 return {
+                    soil: { type: "Горные/Гидроморфные", suitability: "Низкая" },
+                    climate: { avgTemp: "+5 °C", humidity: "70%" },
+                    environment: { airQuality: "Высокая (PM2.5: < 10 µg/m³)", pollutionSource: "Нет. Естественные процессы.", greenZones: "Леса, альпийские луга." },
+                    healthRisk: { riskLevel: "Низкий. (Холодовой стресс)." }
+                };
+            }
+            
+            // B. Долины (Бишкек, Ош - Высокая плотность, Загрязнение)
+            return {
+                soil: { type: "Горно-долинные чернозёмы", suitability: "Высокая" },
+                climate: { avgTemp: "+12.2 °C", humidity: "60%" },
+                environment: { 
+                    airQuality: "Крайне низкая (PM2.5: ~44 µg/m³)", // Имитация данных WRI
+                    pollutionSource: "Угольное отопление, транспорт. Удерживается температурными инверсиями.", 
+                    greenZones: "Развитая сеть парков и бульваров." 
+                },
+                healthRisk: { riskLevel: "Критический. (Респираторные и сердечно-сосудистые заболевания)." }
+            };
+        }
+
+        // --- V25: Функция имитации комплексного запроса к Геопространственным Данным (Объединенная) ---
+        async function fetchGeospatialData(lat, lng) {
+            await new Promise(resolve => setTimeout(resolve, 50)); 
+            
+            let landCoverCategory = 'LAND_SIMULATED'; 
+            let altitude, maxSlope, seismicRisk, naturalDisasterRisk, windSpeed, roadProximity, populationDensity;
+            let isUrbanPlateau = false; 
+            
+            // Получение детализированного профиля (Copernicus, WRI, WorldPop sim)
+            const envProfile = getEnvironmentalProfile(lat, lng);
+
+            // --- 1. СИМУЛЯЦИЯ ГЕОГРАФИЧЕСКИХ ЗОН (ТОПОГРАФИЯ) ---
+            if (lat > 42.0 && lat < 43.0 && lng > 76.5 && lng < 78.5) { // Иссык-Куль
+                landCoverCategory = 'WATER_LAKE';
+            } 
+            else if (lng > 75.5 || lat < 41.5) { // Высокие Горы/Горные Хребты
+                altitude = 2500 + Math.random() * 1500; 
+                maxSlope = 15 + Math.random() * 25; 
+                seismicRisk = (Math.random() < 0.8) ? 'Критически Высокий' : 'Высокий'; 
+                naturalDisasterRisk = 'Критический (Оползни/Лавины)';
+                windSpeed = 10 + Math.random() * 15; 
+                roadProximity = (Math.random() < 0.2) ? 'Плохо (более 10 км)' : 'Очень Плохо (>20 км)';
+                populationDensity = 10 + Math.random() * 100; 
+                if (altitude > 3500) landCoverCategory = 'MOUNTAIN_PEAK'; 
+            }
+            else { // Долины и Плато (Бишкек / Чуйская долина)
+                altitude = 700 + Math.random() * 500; 
+                maxSlope = 0.5 + Math.random() * 2; 
+                seismicRisk = (Math.random() < 0.6) ? 'Высокий' : 'Средний'; 
+                naturalDisasterRisk = 'Средний (Подтопления)';
+                windSpeed = 3 + Math.random() * 8; 
+                roadProximity = (Math.random() < 0.9) ? 'Отлично (менее 1 км)' : 'Хорошо (2-5 км)';
+                populationDensity = 500 + Math.random() * 1000; 
+                if (maxSlope < 3 && populationDensity > 500) isUrbanPlateau = true;
+            }
+
+            // --- 2. ОБЩИЕ ПАРАМЕТРЫ ИСКЛЮЧЕНИЙ ---
+            if (landCoverCategory === 'WATER_LAKE' || landCoverCategory === 'MOUNTAIN_PEAK') {
+                altitude = (landCoverCategory === 'WATER_LAKE') ? 1600 : 3800; 
+                maxSlope = 0;
+                seismicRisk = 'Критически Высокий';
+                naturalDisasterRisk = (landCoverCategory === 'WATER_LAKE') ? 'Критический (Наводнения)' : 'Критический (Лавины)';
+                roadProximity = 'Невозможно';
+                windSpeed = (landCoverCategory === 'WATER_LAKE') ? 20 : 0; 
+                populationDensity = 0;
+            }
+            
+            const flatnessPercentage = (100 - parseFloat(maxSlope) * 1.5).toFixed(0); 
+
+            return {
+                // Топография и База (V25 Original)
+                landCoverType: 'Симулированный грунт',
+                maxSlope: parseFloat(maxSlope.toFixed(1)), 
+                flatnessPercentage: parseFloat(flatnessPercentage),
+                naturalDisasterRisk: naturalDisasterRisk,
+                seismicRisk: seismicRisk,
+                populationDensity: parseFloat(populationDensity.toFixed(0)),
+                roadProximity: roadProximity,
+                windSpeed: parseFloat(windSpeed.toFixed(1)),
+                altitude: parseFloat(altitude.toFixed(0)), 
+                landCoverCategory: landCoverCategory, 
+                lat: lat,
+                lng: lng,
+                isUrbanPlateau: isUrbanPlateau,
+                // НОВЫЕ ДАННЫЕ (Copernicus/WorldPop/WRI)
+                envProfile: envProfile
+            };
+        }
+
+        // --- V25: Функция расчета выгодности и безопасности (АУДИТ) - Обновленная ---
+        function getAnalysisScore(data, buildingType) {
+            let safetyPenalty = 0;
+            let sustainabilityPenalty = 0; 
+            let healthPenalty = 0;
+            let efficiencyBonus = 0;
+            
+            let baselinePenalty = 10; 
+            safetyPenalty += baselinePenalty;
+
+            let report = {
+                safety: { score: 100, factors: [] },
+                sustainability: { score: 100, factors: [] },
+                healthClimate: { score: 100, factors: [] }, 
+                efficiency: { score: 100, factors: [] },
+            };
+            
+            // --- 1. ПРОВЕРКИ АБСОЛЮТНОГО ЗАПРЕТА (HARD STOPS) ---
+            let reason = '';
+            if (data.landCoverCategory.includes('WATER_') || data.roadProximity === 'Невозможно') { 
+                reason = (data.landCoverCategory.includes('WATER_')) ? 'Критическая зона: Водоем/Озеро' : 'Критическая логистика';
+            }
+            if (data.landCoverCategory === 'MOUNTAIN_PEAK' || data.altitude > 3500) {
+                 reason = (data.landCoverCategory === 'MOUNTAIN_PEAK') ? 'Горный пик/Ледник (недоступность)' : `Превышение высоты ($>3500 \\text{ м}$)`;
+            }
+            
+            if (reason) {
+                report.safety.factors.push(`**АБСОЛЮТНЫЙ ЗАПРЕТ:** ${reason}. Нарушение Технического Регламента.`);
+                return {
+                    finalScore: 0,
+                    report, 
+                    finalVerdict: { text: 'АУДИТ: КРИТИЧЕСКИЙ ОТКАЗ', color: '#F44336', sub: `Причина: ${reason}` },
+                    safetyScore: 0
+                };
+            }
+
+            let hardStopWarning = false; 
+            if (data.isUrbanPlateau) {
+                const safetyBoost = 25;
+                safetyPenalty -= safetyBoost;
+                report.safety.factors.push(`**ИНЖЕНЕРНЫЙ БОНУС:** Стабильное городское плато. ($+25$ по безопасности)`);
+            }
+
+            // --- 2. ВЕКТОР БЕЗОПАСНОСТИ (SAFETY & DISASTER RISK) - ВЕС 40% ---
+            
+            if (data.seismicRisk === 'Критически Высокий') { safetyPenalty += 70; report.safety.factors.push('Сейсмика: Критический риск ($9+\\text{ баллов}$). ($-70$)'); } 
+            else if (data.seismicRisk === 'Высокий') { safetyPenalty += 40; report.safety.factors.push('Сейсмика: Высокий риск ($7-8 \\text{ баллов}$). ($-40$)'); } 
+            
+            if (data.maxSlope > 20) { 
+                 safetyPenalty += 60;
+                 report.safety.factors.push(`**КРИТИЧЕСКИЙ РИСК:** Экстремальный уклон ($>20^\circ$). Высокий риск оползней. ($-60$)`);
+                 hardStopWarning = true; 
+            } else if (data.maxSlope > 10) {
+                 safetyPenalty += 25; 
+                 report.safety.factors.push(`Повышенный риск: Крутой склон (${data.maxSlope}^\circ$). Требуется укрепление. ($-25$)`);
+            }
+
+            if (data.naturalDisasterRisk.includes('Критический')) { safetyPenalty += 20; report.safety.factors.push(`Критический риск ${data.naturalDisasterRisk} ($-20$)`); }
+            
+            // --- 3. ВЕКТОР УСТОЙЧИВОСТИ (SUSTAINABILITY & DEMOGRAPHY) - ВЕС 25% ---
+            
+            if (data.populationDensity > 1200) { sustainabilityPenalty += 50; report.sustainability.factors.push(`Демографический стресс (WorldPop sim): Критическая плотность. ($-50$)`); } 
+            else if (data.populationDensity < 100) { sustainabilityPenalty += 10; report.sustainability.factors.push(`Низкая плотность (WorldPop sim): Неэффективное использование инфраструктуры. ($-10$)`); }
+            
+            if (data.envProfile.environment.airQuality.includes("Крайне низкая")) { sustainabilityPenalty += 30; report.sustainability.factors.push(`Эко-Стресс (WRI sim): Сильное загрязнение воздуха. ($-30$)`); }
+            
+            // --- 4. ВЕКТОР ЗДОРОВЬЯ И КЛИМАТА (HEALTH & MICROCLIMATE) - ВЕС 20% ---
+            
+            // НОВЫЙ ФАКТОР: Качество Воздуха
+            if (data.envProfile.environment.airQuality.includes("Крайне низкая")) {
+                healthPenalty += 60; 
+                report.healthClimate.factors.push(`**ЭКО-КРИЗИС:** Критическое загрязнение воздуха PM2.5. (Симуляция WRI/Copernicus). ($-60$)`);
+            } else if (data.envProfile.environment.airQuality.includes("Низкая")) {
+                healthPenalty += 30; 
+                report.healthClimate.factors.push(`**ЭКО-РИСК:** Низкое качество воздуха. ($-30$)`);
+            }
+
+            // НОВЫЙ ФАКТОР: Уровень Риска Здоровья
+            if (data.envProfile.healthRisk.riskLevel === 'Критический') { healthPenalty += 30; report.healthClimate.factors.push(`Биологический риск: Высокая распространенность респираторных патогенов. ($-30$)`); }
+            
+            // --- 5. ВЕКТОР ВЫГОДНОСТИ/ЭФФЕКТИВНОСТИ (EFFICIENCY) - ВЕС 15% ---
+
+            if (data.roadProximity.includes('Очень Плохо')) {
+                efficiencyBonus -= 80; 
+                report.efficiency.factors.push('Логистика: Чрезмерная удаленность ($>20 \\text{ км}$). Нерентабельность. ($-80$)');
+            } else if (data.roadProximity.includes('Плохо')) {
+                efficiencyBonus -= 40; 
+                report.efficiency.factors.push('Логистика: Удаленность ($>10 \\text{ км}$). ($-40$)');
+            } else if (data.roadProximity === 'Отлично (менее 1 км)') {
+                efficiencyBonus += 15; 
+                report.efficiency.factors.push('Логистика: Идеальная транспортная доступность. ($+15$)');
+            }
+            
+            // НОВЫЙ ФАКТОР: Пригодность Почвы (для с/х, озеленения)
+            if (buildingType !== 'industrial' && buildingType !== 'wind_farm') {
+                if (data.envProfile.soil.suitability === 'Высокая') {
+                    efficiencyBonus += 10;
+                    report.efficiency.factors.push(`Природный ресурс (Copernicus sim): Высокая пригодность почвы для озеленения/с/х. ($+10$)`);
+                }
+            } else if (buildingType === 'wind_farm') {
+                if (data.windSpeed > 15) { efficiencyBonus += 35; report.efficiency.factors.push('Энергетика: Идеальный ветровой потенциал. ($+35$)'); } 
+                else if (data.windSpeed < 7) { efficiencyBonus -= 50; report.efficiency.factors.push('Энергетика: Низкий ветровой потенциал. ($-50$)'); }
+            } else if (data.windSpeed > 15 && buildingType !== 'wind_farm') {
+                 safetyPenalty += 15;
+                 report.safety.factors.push('Сильный ветер: Дополнительный структурный риск. ($-15$)');
+            }
+
+            // Фиксация минимального 0 и максимального 100 баллов для отчетов
+            const safetyScore = Math.max(0, 100 - safetyPenalty);
+            report.safety.score = safetyScore.toFixed(0);
+            report.sustainability.score = Math.max(0, 100 - sustainabilityPenalty).toFixed(0);
+            report.healthClimate.score = Math.max(0, 100 - healthPenalty).toFixed(0);
+            report.efficiency.score = Math.max(0, 100 + efficiencyBonus).toFixed(0);
+            
+            // Расчет Финального Оценочного Ба
+            const finalScore = (
+                0.40 * report.safety.score + 
+                0.25 * report.sustainability.score + 
+                0.20 * report.healthClimate.score +
+                0.15 * report.efficiency.score 
+            ).toFixed(0);
+
+            // --- ФИНАЛЬНЫЙ ОБЪЕКТИВНЫЙ ВЕРДИКТ ---
+            let finalVerdict = { text: 'АУДИТ ПРОЙДЕН: ВЫСОКИЙ ПОТЕНЦИАЛ', color: '#4CAF50', sub: 'Рекомендовано к немедленному утверждению. Риски ниже пороговых значений.' }; 
+            
+            if (hardStopWarning || safetyScore < 20 || finalScore < 45) { 
+                finalVerdict = { text: 'АУДИТ: КРИТИЧЕСКИЙ ОТКАЗ', color: '#F44336', sub: 'Обнаружены некомпенсируемые риски. Нарушение Регламента Безопасности.' };
+            } else if (finalScore < 70) { 
+                 finalVerdict = { text: 'АУДИТ: НИЗКАЯ РЕНТАБЕЛЬНОСТЬ', color: '#FF9800', sub: 'Проект сложен и требует высоких инвестиций в компенсацию рисков.' };
+            } else if (finalScore < 85) { 
+                finalVerdict = { text: 'АУДИТ: ПРИЕМЛЕМЫЙ (ТРЕБУЕТСЯ ДЕТАЛИЗАЦИЯ)', color: '#FFC107', sub: 'Управляемые недостатки. Требуется локальный инженерно-геологический аудит.' };
+            }
+
+            return { finalScore: parseInt(finalScore), report, finalVerdict, safetyScore: safetyScore };
+        }
+        
+        // --- V25: Функция точечного анализа (Полная реализация) ---
+        async function simulateMarkerAnalysis(lat, lng, buildingType, locationName) {
+            markerCount++;
+            const markerId = `point_marker_${markerCount}`;
+            const buildingNameText = document.getElementById('building_type').options[document.getElementById('building_type').selectedIndex].text;
+            const resultsDiv = document.getElementById('results');
+
+            // Создание временного отчета
+            const newReportHtml = `<div id="${markerId}" class="result-card">
+                <h4>Отчет #${markerCount}: Точечный Аудит Координаты $\zeta$ - ${locationName}</h4>
+                <p><strong>Идет $\text{A}(\zeta)$:</strong> <span class="score-box" style="background-color: gray;">...</span></p>
+            </div>`;
+            resultsDiv.innerHTML = newReportHtml + resultsDiv.innerHTML;
+            const currentReportDiv = document.getElementById(markerId);
+
+            currentReportDiv.innerHTML += `<p style="font-style: italic; color: #B3C1CC;">Инициируется запрос к симулятору $R$-факторов (V25 Enhanced)...</p>`;
+
+            // **НОВЫЙ ВЫЗОВ ФУНКЦИИ**
+            const rawData = await fetchGeospatialData(lat, lng);
+            const result = getAnalysisScore(rawData, buildingType);
+            
+            const finalColor = getColorForScore(result.finalScore);
+
+            // Добавление маркера на карту
+            L.marker([lat, lng], {
+                icon: L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div style="background-color: ${finalColor}; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);"></div>`,
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                })
+            })
+            .bindPopup(`
+                <h3>Координата $\zeta$: ${locationName}</h3>
+                <b>ИТОГОВАЯ ОЦЕНКА $\mathcal{S}_{final}$: <span style="color:${finalColor};">${result.finalScore}/100</span></b>
+                <hr style="margin: 5px 0;">
+                <b>ВЕРДИКТ: ${result.finalVerdict.text}</b>
+                <br><small>${result.finalVerdict.sub}</small>
+            `)
+            .openPopup()
+            .addTo(markers);
+
+            // Функция для форматирования списка факторов
+            const formatFactors = (factors) => {
+                if (factors.length === 0) return '<li><span style="color: #00BFFF;">Нет критических факторов. (Оценка $100$)</span></li>';
+                return factors.map(f => `<li>${f}</li>`).join('');
+            };
+
+            // Обновление детального отчета
+            currentReportDiv.innerHTML = `
+                <h4>Отчет #${markerCount}: Точечный Аудит Координаты $\zeta$ - ${locationName} (${buildingNameText})</h4>
+                
+                <div class="verdict" style="background-color: ${result.finalVerdict.color};">
+                    ${result.finalVerdict.text} <br>
+                    <span style="font-size: 0.8em; font-weight: normal;">${result.finalVerdict.sub}</span>
+                </div>
+
+                <p style="margin: 15px 0;">
+                    <span style="font-size: 1.1em; font-weight: 600; color: #00BFFF;">ИТОГОВЫЙ ОЦЕНОЧНЫЙ БАЛЛ $\mathcal{S}_{final}$:</span> 
+                    <span class="score-box" style="background-color: ${finalColor};">${result.finalScore}/100</span>
+                </p>
+
+                <!-- НОВЫЙ БЛОК: ГЕОГРАФИЧЕСКИЕ ДАННЫЕ (РЯДОМ С ОЦЕНКОЙ) -->
+                <div class="geo-data-grid grid grid-cols-2 gap-4">
+                    <div class="geo-item">
+                        <p>Топография & Склон</p>
+                        <p><strong>${rawData.maxSlope}$^\circ$</strong> (Плоскость: ${rawData.flatnessPercentage}\%)</p>
+                    </div>
+                    <div class="geo-item">
+                        <p>Почвенный Режим</p>
+                        <p><strong>${rawData.envProfile.soil.type}</strong> (${rawData.envProfile.soil.suitability})</p>
+                    </div>
+                    <div class="geo-item">
+                        <p>Абсолютная Высота</p>
+                        <p><strong>${rawData.altitude} м.</strong></p>
+                    </div>
+                    <div class="geo-item">
+                        <p>Чистота Воздуха (PM2.5)</p>
+                        <p><b style="color: ${rawData.envProfile.environment.airQuality.includes('Крайне низкая') ? '#FF5733' : '#4CAF50'};">${rawData.envProfile.environment.airQuality}</b></p>
+                    </div>
+                    <div class="geo-item col-span-2">
+                        <p>Климат & Плотность</p>
+                        <p><strong>$\text{T}_{avg}$: ${rawData.envProfile.climate.avgTemp}</strong> | $\rho$: ${rawData.populationDensity} чел/км$^2$</p>
+                    </div>
+                </div>
+                <!-- КОНЕЦ НОВОГО БЛОКА -->
+
+                <!-- Детализация $R$-факторов -->
+                <div class="report-section" style="margin-top: 25px; border-color: #F44336;">
+                    <h4>1. Вектор Безопасности (40%) $\mathcal{R}_{safety}$ | Оценка: ${result.report.safety.score}/100</h4>
+                    <ul class="report-factors" style="list-style-type: none; padding-left: 0;">
+                        ${formatFactors(result.report.safety.factors)}
+                    </ul>
+                </div>
+
+                <div class="report-section" style="border-color: #FFC107;">
+                    <h4>2. Вектор Устойчивости (25%) $\mathcal{R}_{sustain}$ | Оценка: ${result.report.sustainability.score}/100</h4>
+                    <ul class="report-factors" style="list-style-type: none; padding-left: 0;">
+                        ${formatFactors(result.report.sustainability.factors)}
+                    </ul>
+                </div>
+
+                <div class="report-section" style="border-color: #4CAF50;">
+                    <h4>3. Вектор Здоровья & Климата (20%) $\mathcal{R}_{health}$ | Оценка: ${result.report.healthClimate.score}/100</h4>
+                    <ul class="report-factors" style="list-style-type: none; padding-left: 0;">
+                        ${formatFactors(result.report.healthClimate.factors)}
+                    </ul>
+                </div>
+
+                <div class="report-section" style="border-color: #00BFFF;">
+                    <h4>4. Вектор Эффективности (15%) $\mathcal{R}_{eff}$ | Оценка: ${result.report.efficiency.score}/100</h4>
+                    <ul class="report-factors" style="list-style-type: none; padding-left: 0;">
+                        ${formatFactors(result.report.efficiency.factors)}
+                    </ul>
+                </div>
+            `;
+        }
+
+        // --- V25: Функция поиска по адресу ---
+        function handleStreetSearch() {
+            const searchInput = document.getElementById('street_search').value.toLowerCase().trim();
+            const feedbackDiv = document.getElementById('search_feedback');
+            const buildingType = document.getElementById('building_type').value;
+
+            const foundKey = Object.keys(STREET_COORDINATES).find(key => searchInput.includes(key));
+            
+            feedbackDiv.style.color = '#FFC107';
+            feedbackDiv.innerText = "⏳ Идет поиск и обработка запроса...";
+
+            if (foundKey) {
+                const coord = STREET_COORDINATES[foundKey];
+                
+                // Центрирование карты на найденной координате
+                map.setView([coord.lat, coord.lng], 14); 
+
+                // Вызов функции анализа
+                simulateMarkerAnalysis(coord.lat, coord.lng, buildingType, coord.name);
+
+                feedbackDiv.style.color = '#4CAF50';
+                feedbackDiv.innerText = `✅ Верификация Координаты $\zeta$ завершена: ${coord.name}. Сгенерирован Аудит #${markerCount}.`;
+            } else {
+                feedbackDiv.style.color = '#F44336';
+                feedbackDiv.innerText = "❌ Ошибка: Введенный адрес не найден в Базе Координат V25. Попробуйте один из примеров (Чуй, Манаса, Иссык-Куль, Ош).";
+            }
+        }
+        
+        // --- V25: Функции для работы с Полигоном (Логика не изменена, использует новую функцию данных) ---
+        
+        function isPointInPolygon(point, vs) {
+            var x = point.lng, y = point.lat;
+            var inside = false;
+            for (var i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+                var xi = vs[i].lng, yi = vs[i].lat;
+                var xj = vs[j].lng, yj = vs[j].lat;
+                var intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        async function startAreaAnalysis(finalPoly) {
+            markerCount++;
+            const markerId = `area_marker_${markerCount}`;
+            const buildingType = document.getElementById('building_type').value;
+            const buildingName = document.getElementById('building_type').options[document.getElementById('building_type').selectedIndex].text;
+            const numSamples = 15; // Увеличим количество выборок для точности
+            const resultsDiv = document.getElementById('results');
+            
+            const bounds = finalPoly.getBounds();
+            const vertices = finalPoly.getLatLngs()[0]; 
+
+            finalPoly.bindPopup(`**Область #${markerCount}:** ${buildingName}<br>⏳ Идет Верификация Зоны...`).openPopup();
+
+            const newReportHtml = `<div id="${markerId}" class="result-card">
+                <h4>Отчет #${markerCount}: Зональный Геопространственный Аудит (${buildingName})</h4>
+                <p><strong>Средняя Оценка:</strong> <span class="score-box" style="background-color: gray;">...</span></p>
+            </div>`;
+            resultsDiv.innerHTML = newReportHtml + resultsDiv.innerHTML;
+            const currentReportDiv = document.getElementById(markerId);
+            
+            let allScores = [];
+            let allSafetyScores = [];
+            let hardStopCount = 0;
+            let firstSampledData = null; // Храним данные первой точки для отображения профиля
+
+            currentReportDiv.innerHTML += `<p style="font-style: italic; color: #B3C1CC;">Идет выборка и верификация ${numSamples} ключевых точек (Enhanced Module)...</p>`;
+
+            let pointsFound = 0;
+            let attempts = 0;
+            const maxAttempts = 500; 
+
+            while (pointsFound < numSamples && attempts < maxAttempts) {
+                attempts++;
+                
+                const latRange = bounds.getNorth() - bounds.getSouth();
+                const lngRange = bounds.getEast() - bounds.getWest();
+
+                const randomLat = bounds.getSouth() + Math.random() * latRange;
+                const randomLng = bounds.getWest() + Math.random() * lngRange;
+                const sampleLatLng = L.latLng(randomLat, randomLng);
+
+                if (isPointInPolygon(sampleLatLng, vertices)) {
+                    pointsFound++;
+                    
+                    // **НОВЫЙ ВЫЗОВ ФУНКЦИИ**
+                    const rawData = await fetchGeospatialData(sampleLatLng.lat, sampleLatLng.lng);
+                    const result = getAnalysisScore(rawData, buildingType);
+                    
+                    if (!firstSampledData) {
+                         firstSampledData = rawData; // Сохраняем данные первой точки для отображения профиля
+                    }
+
+                    allScores.push(result.finalScore);
+                    allSafetyScores.push(result.safetyScore);
+
+                    if (result.finalScore === 0) {
+                        hardStopCount++;
+                        L.circleMarker(sampleLatLng, { radius: 4, color: '#F44336', fillOpacity: 1 }).addTo(markers)
+                            .bindPopup(`**Точка ${pointsFound} (КРИТИЧЕСКИЙ ОТКАЗ):** ${result.finalVerdict.sub}`);
+                    } else {
+                        L.circleMarker(sampleLatLng, { radius: 2, color: getColorForScore(result.finalScore), fillOpacity: 1 }).addTo(markers);
+                    }
+                }
+            }
+            
+            if (attempts === maxAttempts) {
+                 currentReportDiv.innerHTML += `<p style="color: #FF9800;">⚠️ **Внимание:** Не удалось набрать ${numSamples} точек. Зональный анализ может быть неполным.</p>`;
+            }
+
+            const avgScore = (pointsFound === 0) ? 0 : allScores.reduce((a, b) => a + b, 0) / pointsFound;
+            const minScore = (pointsFound === 0) ? 0 : Math.min(...allScores);
+            const minSafetyScore = (pointsFound === 0) ? 0 : Math.min(...allSafetyScores);
+
+            const finalColor = getColorForScore(avgScore);
+            
+            let finalVerdict = { text: 'АУДИТ ПРОЙДЕН: ВЫСОКИЙ ПОТЕНЦИАЛ', color: '#4CAF50', sub: `Средний балл: ${avgScore.toFixed(0)}/100. Минимальный балл: ${minScore}/100.` }; 
+            
+            if (hardStopCount > 0) {
+                finalVerdict = { 
+                    text: 'АУДИТ: КРИТИЧЕСКИЙ ОТКАЗ', 
+                    color: '#F44336', 
+                    sub: `Обнаружено ${hardStopCount} нарушений Технического Регламента (Абсолютный Запрет).` 
+                };
+            } else if (minSafetyScore < 50 || avgScore < 70) { 
+                 finalVerdict = { 
+                    text: 'АУДИТ: НИЗКАЯ РЕНТАБЕЛЬНОСТЬ', 
+                    color: '#FF9800', 
+                    sub: `Минимальный балл: ${minScore}/100. Высокие затраты на компенсацию рисков.` 
+                };
+            } else if (avgScore < 85) { 
+                finalVerdict = { text: 'АУДИТ: ПРИЕМЛЕМЫЙ (ТРЕБУЕТСЯ ДЕТАЛИЗАЦИЯ)', color: '#FFC107', sub: `Средний балл: ${avgScore.toFixed(0)}/100. Проект имеет управляемые недостатки.` };
+            }
+
+            finalPoly.setPopupContent(`
+                <h3>Область #${markerCount}: ${buildingName}</h3>
+                <b>СРЕДНИЙ ОЦЕНОЧНЫЙ БАЛЛ: <span style="color:${finalColor};">${avgScore.toFixed(0)}/100</span></b>
+                <hr style="margin: 5px 0;">
+                <b>ИТОГОВЫЙ ВЕРДИКТ: ${finalVerdict.text}</b>
+            `).openPopup();
+            
+            currentReportDiv.querySelector('.score-box').style.backgroundColor = finalColor;
+            currentReportDiv.querySelector('.score-box').innerText = `${avgScore.toFixed(0)}/100`;
+
+            // Форматирование геоданных для зонального отчета (на основе первой точки)
+            let geoDataHtml = ``;
+            if (firstSampledData) {
+                geoDataHtml = `
+                    <div class="geo-data-grid grid grid-cols-2 gap-4">
+                        <div class="geo-item">
+                            <p>Доминирующий Склон</p>
+                            <p><strong>${firstSampledData.maxSlope}$^\circ$</strong> (Плоскость: ${firstSampledData.flatnessPercentage}\%)</p>
+                        </div>
+                        <div class="geo-item">
+                            <p>Доминирующий Тип Почвы</p>
+                            <p><strong>${firstSampledData.envProfile.soil.type}</strong> (${firstSampledData.envProfile.soil.suitability})</p>
+                        </div>
+                        <div class="geo-item">
+                            <p>Абсолютная Высота (Сред.)</p>
+                            <p><strong>${firstSampledData.altitude} м.</strong></p>
+                        </div>
+                        <div class="geo-item">
+                            <p>Доминирующая Чистота Воздуха</p>
+                            <p><b style="color: ${firstSampledData.envProfile.environment.airQuality.includes('Крайне низкая') ? '#FF5733' : '#4CAF50'};">${firstSampledData.envProfile.environment.airQuality}</b></p>
+                        </div>
+                         <div class="geo-item col-span-2">
+                            <p>Климат & Плотность</p>
+                            <p><strong>$\text{T}_{avg}$: ${firstSampledData.envProfile.climate.avgTemp}</strong> | $\rho_{avg}$: ${firstSampledData.populationDensity} чел/км$^2$</p>
+                        </div>
+                    </div>
+                    <small style="color:#B3C1CC; display:block; margin-top: 10px;">* Геопространственный Профиль основан на анализе ключевой (первой) точки зоны.</small>
+                `;
+            } else {
+                geoDataHtml = `<p style="color: #FF9800;">Не удалось собрать данные о профиле зоны.</p>`;
+            }
+
+            currentReportDiv.innerHTML = `
+                <h4>Отчет #${markerCount}: Зональный Геопространственный Аудит (${buildingName})</h4>
+                
+                <div class="verdict" style="background-color: ${finalVerdict.color};">
+                    ${finalVerdict.text} <br>
+                    <span style="font-size: 0.8em; font-weight: normal;">${finalVerdict.sub}</span>
+                </div>
+
+                <p style="margin: 15px 0;">
+                    <span style="font-size: 1.1em; font-weight: 600; color: #00BFFF;">СРЕДНИЙ ОЦЕНОЧНЫЙ БАЛЛ $\mathcal{S}_{final}$:</span> 
+                    <span class="score-box" style="background-color: ${finalColor};">${avgScore.toFixed(0)}/100</span>
+                    <br>
+                    <small style="margin-left: 10px; color: #B3C1CC;">
+                        Мин. балл в выборке: <b>${minScore}/100</b> | Нарушений Регламента: <b>${hardStopCount}</b>
+                    </small>
+                </p>
+                
+                <div class="report-section">
+                    <h4>🗺️ Геопространственный Профиль Зоны (Сводный)</h4>
+                    ${geoDataHtml}
+                </div>
+
+                <div class="report-section">
+                    <h4>📊 Статистика Зоны</h4>
+                    <ul style="list-style-type: none; padding-left: 0;">
+                        <li>**Кол-во верифицированных точек:** ${pointsFound}</li>
+                        <li>**Геометрия:** Полигон (${vertices.length} вершин)</li>
+                    </ul>
+                </div>
+            `;
+            
+            isDrawingPolygon = false; 
+        }
+
+        // --- ЛОГИКА РИСОВАНИЯ ПОЛИГОНА ---
+        function activatePolygonMode() {
+            isDrawingPolygon = !isDrawingPolygon;
+            
+            if (isDrawingPolygon) {
+                polygonPoints = [];
+                polygonMarkers.clearLayers();
+                if (currentPolyline) {
+                    markers.removeLayer(currentPolyline);
+                    currentPolyline = null;
+                }
+                map.getContainer().classList.add('drawing-cursor');
+                document.getElementById('search_feedback').innerText = "✅ **Режим Зонального Анализа Активен.** Кликните, чтобы добавить вершину. **Дважды кликните**, чтобы завершить и запустить аудит.";
+            } else {
+                map.getContainer().classList.remove('drawing-cursor');
+                document.getElementById('search_feedback').innerText = "Режим Анализа Выключен. Нажмите кнопку для активации.";
+            }
+        }
+        
+        map.on('click', function(e) {
+            if (!isDrawingPolygon) return;
+            const latlng = e.latlng;
+            polygonPoints.push(latlng);
+            L.circleMarker(latlng, {
+                radius: 5,
+                color: '#00BFFF',
+                fillColor: '#00BFFF',
+                fillOpacity: 1
+            }).addTo(polygonMarkers);
+
+            if (currentPolyline) {
+                currentPolyline.setLatLngs(polygonPoints);
+            } else {
+                currentPolyline = L.polyline(polygonPoints, { color: '#4CAF50', weight: 3, dashArray: '8, 4' }).addTo(markers);
+            }
+        });
+
+        map.on('dblclick', function(e) {
+            if (!isDrawingPolygon) return;
+            if (polygonPoints.length < 3) {
+                document.getElementById('search_feedback').innerText = "⚠️ **Ошибка Регламента:** Для формирования зоны требуется минимум 3 вершины.";
+                return;
+            }
+            
+            isDrawingPolygon = false;
+            map.getContainer().classList.remove('drawing-cursor');
+            
+            if (currentPolyline) {
+                markers.removeLayer(currentPolyline);
+            }
+            polygonMarkers.clearLayers();
+            currentPolyline = null;
+            
+            const finalPoly = L.polygon(polygonPoints, { color: '#00BFFF', weight: 3, fillOpacity: 0.1, fillColor: '#00BFFF' });
+            drawnPolygons.addLayer(finalPoly);
+            
+            startAreaAnalysis(finalPoly);
+            polygonPoints = [];
+        });
+
+        // --- Общая очистка ---
+        function clearAllMarkers() {
+            markers.clearLayers();
+            polygonMarkers.clearLayers();
+            drawnPolygons.clearLayers();
+            document.getElementById('results').innerHTML = '';
+            markerCount = 0;
+            if (isDrawingPolygon) {
+                activatePolygonMode(); // Отключаем режим рисования, если он был активен
+            }
+            document.getElementById('search_feedback').innerText = "Очистка завершена. Система готова к новому Аудиту.";
+            map.setView([42.8744, 74.5980], 12); // Сброс вида на Бишкек
+        }
+
+    </script>
+</body>
